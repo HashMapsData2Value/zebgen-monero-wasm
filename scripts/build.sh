@@ -5,9 +5,16 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 cargo build --target wasm32-unknown-unknown --release
 WASM=target/wasm32-unknown-unknown/release/zebgen_monero_wasm.wasm
 
+# The bindgen CLI must match the wasm-bindgen crate locked in Cargo.lock exactly.
+BINDGEN_VERSION=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print }' Cargo.lock)
+BINDGEN=.tools/bin/wasm-bindgen
+if [ ! -x "$BINDGEN" ] || [ "$("$BINDGEN" --version)" != "wasm-bindgen $BINDGEN_VERSION" ]; then
+  cargo install wasm-bindgen-cli --version "$BINDGEN_VERSION" --locked --root .tools
+fi
+
 rm -rf pkg pkg-node
-wasm-bindgen --target web --out-dir pkg "$WASM"
-wasm-bindgen --target nodejs --out-dir pkg-node "$WASM"
+"$BINDGEN" --target web --out-dir pkg "$WASM"
+"$BINDGEN" --target nodejs --out-dir pkg-node "$WASM"
 
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
 cat > pkg/package.json <<EOF

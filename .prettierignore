@@ -22,4 +22,4 @@ yarn.lock
 pnpm-lock.yaml
 CHANGELOG.md
 **/CHANGELOG.md
-*.min.js
+*.min.js.tools/

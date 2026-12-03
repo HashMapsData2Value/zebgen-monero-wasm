@@ -12,7 +12,7 @@ import {
   MoneroNetworkType,
   genPrivateSpendKey,
   getMoneroKeyMaterialFromPrivateSpendKey,
-} from '../../zebgen/lib/wallet/moneroWallet';
+} from '../../zebgen-wallet/lib/wallet/moneroWallet';
 
 const require = createRequire(import.meta.url);
 const wasm = require('../pkg-node/zebgen_monero_wasm.js');

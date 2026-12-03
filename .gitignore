@@ -5,3 +5,4 @@
 # Release tooling
 /node_modules
 /dist
+.tools/

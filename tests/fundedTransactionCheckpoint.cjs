@@ -4,7 +4,8 @@ const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const wasm = require('../pkg-node/zebgen_monero_wasm.js');
 
-const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
+const docker = (...args) =>
+  execFileSync('docker', args, { encoding: 'utf8', timeout: 30_000 }).trim();
 
 test(
   'funded cached payments and sweeps preserve amounts, fees, maturity and spent checks',
@@ -21,7 +22,10 @@ test(
       const response = await originalFetch(`${url}/json_rpc`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(method === 'generateblocks' ? 90_000 : 15_000),
         body: JSON.stringify({ jsonrpc: '2.0', id: '0', method, params }),
+      }).catch((error) => {
+        throw new Error(`Regtest RPC ${method} failed: ${error.message}`, { cause: error });
       });
       const body = await response.json();
       if (body.error) throw new Error(`${method}: ${JSON.stringify(body.error)}`);
