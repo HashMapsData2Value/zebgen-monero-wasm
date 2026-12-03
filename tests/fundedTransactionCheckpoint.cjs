@@ -9,7 +9,7 @@ const docker = (...args) =>
 
 test(
   'funded cached payments and sweeps preserve amounts, fees, maturity and spent checks',
-  { timeout: 180_000 },
+  { timeout: 300_000 },
   async () => {
     const name = `zebgen-checkpoint-${randomUUID()}`;
     const walletName = `${name}-wallet`;
@@ -22,7 +22,10 @@ test(
       const response = await originalFetch(`${url}/json_rpc`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(method === 'generateblocks' ? 90_000 : 15_000),
+        // Mining and wallet restores scan blocks inside one call.
+        signal: AbortSignal.timeout(
+          ['generateblocks', 'generate_from_keys', 'refresh'].includes(method) ? 90_000 : 15_000,
+        ),
         body: JSON.stringify({ jsonrpc: '2.0', id: '0', method, params }),
       }).catch((error) => {
         throw new Error(`Regtest RPC ${method} failed: ${error.message}`, { cause: error });
@@ -155,7 +158,8 @@ test(
       );
       await ready(walletRpc, 'get_version');
       await rpc(daemon, 'generateblocks', { amount_of_blocks: 1, wallet_address: sender.address });
-      await mine(200);
+      // Enough unlocked outputs that random decoy selection does not exhaust its rounds.
+      await mine(500);
       const initial = await scan(sender);
       assert.ok(BigInt(initial.balanceAtomic) > amount);
       globalThis.fetch = async (input, options) => {
